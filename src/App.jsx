@@ -66,16 +66,16 @@ export default function App() {
 
   const grafik24Jam = useMemo(() => {
     const startMs = Date.parse(`${tglGrafik}T00:00:00.000Z`);
-    const slotMap = new Map();
-    for (const d of obsData) {
-      const slot = Math.round(d.timestamp / SEPULUH_MENIT_MS) * SEPULUH_MENIT_MS;
-      if (slot >= startMs && slot < startMs + HARI_MS) slotMap.set(slot, d.observasi);
-    }
-    const hasil = [];
-    for (let t = startMs; t <= startMs + HARI_MS; t += SEPULUH_MENIT_MS) {
-      hasil.push({ labelWaktu: formatUTC(t), observasi: slotMap.has(t) ? slotMap.get(t) : null });
-    }
-    return hasil;
+    const endMs = startMs + HARI_MS;
+
+    return obsData
+      .filter((d) => d.timestamp >= startMs && d.timestamp < endMs)
+      .sort((a, b) => a.timestamp - b.timestamp)
+      .map((d) => ({
+        x: (d.timestamp - startMs) / (60 * 60 * 1000),
+        labelWaktu: formatUTC(d.timestamp),
+        observasi: d.observasi
+      }));
   }, [obsData, tglGrafik]);
 
   const dataTglGrafik = useMemo(() => obsData.filter((d) => d.timestamp >= Date.parse(`${tglGrafik}T00:00:00.000Z`) && d.timestamp <= Date.parse(`${tglGrafik}T23:59:59.999Z`)), [obsData, tglGrafik]);
