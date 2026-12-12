@@ -1,20 +1,22 @@
 import React, { useRef } from 'react';
 import {
-  Chart as ChartJS, CategoryScale, LinearScale, PointElement,
+  Chart as ChartJS, LinearScale, PointElement,
   LineElement, Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { Line } from 'react-chartjs-2';
 
 ChartJS.register(
-  CategoryScale, LinearScale, PointElement,
+  LinearScale, PointElement,
   LineElement, Title, Tooltip, Legend, Filler, zoomPlugin
 );
+
+const pad = (n) => String(n).padStart(2, '0');
 
 const baseZoomOptions = {
   responsive: true,
   maintainAspectRatio: false,
-  interaction: { mode: 'index', intersect: false },
+  interaction: { mode: 'nearest', axis: 'x', intersect: false },
   plugins: {
     tooltip: {
       position: 'nearest',
@@ -25,7 +27,12 @@ const baseZoomOptions = {
       callbacks: {
         title: (items) => {
           const first = items.at(0);
-          return first ? `Waktu: ${first.label} UTC` : '';
+          if (!first) return '';
+          if (first.raw?.labelWaktu) return `Waktu: ${first.raw.labelWaktu} UTC`;
+          const totalMenit = Math.round(first.parsed.x * 60);
+          const jam = Math.floor(totalMenit / 60) % 24;
+          const menit = totalMenit % 60;
+          return `Waktu: ${pad(jam)}:${pad(menit)} UTC`;
         }
       }
     },
@@ -40,11 +47,18 @@ const baseZoomOptions = {
   },
   scales: {
     x: {
+      type: 'linear',
+      min: 0,
+      max: 24,
       ticks: {
+        stepSize: 1,
         maxRotation: 0,
         autoSkip: true,
-        autoSkipPadding: 28,
-        maxTicksLimit: 10,
+        autoSkipPadding: 20,
+        callback: (v) => {
+          if (!Number.isInteger(v)) return '';
+          return `${pad(v % 24)}:00`;
+        },
         font: { size: 11 }
       },
       grid: { color: '#f1f5f9' }
@@ -62,15 +76,17 @@ const baseZoomOptions = {
 
 export default function GrafikPasut({ obsOnlyData, batasSiaga, batasBahaya }) {
   const chartRef = useRef(null);
-  const labels = obsOnlyData.map((d) => d.labelWaktu);
   const garisPutus = new Array(6, 4);
 
   const dataObs = {
-    labels,
     datasets: [
       {
         label: 'Tinggi Muka Air Real-Time JSN-SR04T (m)',
-        data: obsOnlyData.map((d) => d.observasi),
+        data: obsOnlyData.map((d) => ({
+          x: d.x,
+          y: d.observasi,
+          labelWaktu: d.labelWaktu
+        })),
         borderColor: '#0284c7',
         backgroundColor: 'rgba(2, 132, 199, 0.15)',
         fill: true,
@@ -82,7 +98,7 @@ export default function GrafikPasut({ obsOnlyData, batasSiaga, batasBahaya }) {
       },
       ...(batasSiaga ? [{
         label: `Batas Siaga (${batasSiaga} m)`,
-        data: labels.map(() => batasSiaga),
+        data: [{ x: 0, y: batasSiaga }, { x: 24, y: batasSiaga }],
         borderColor: '#f59e0b',
         borderDash: garisPutus,
         borderWidth: 1.5,
@@ -90,7 +106,7 @@ export default function GrafikPasut({ obsOnlyData, batasSiaga, batasBahaya }) {
       }] : []),
       ...(batasBahaya ? [{
         label: `Batas Bahaya (${batasBahaya} m)`,
-        data: labels.map(() => batasBahaya),
+        data: [{ x: 0, y: batasBahaya }, { x: 24, y: batasBahaya }],
         borderColor: '#ef4444',
         borderDash: garisPutus,
         borderWidth: 1.5,
