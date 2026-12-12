@@ -6,9 +6,9 @@ export default function TabelHistori({ data }) {
 
   function unduhCSV() {
     if (data.length === 0) return;
-    const header = 'Time (UTC),tinggi_air_m,sumber\n';
+    const header = 'Time (UTC),tinggi_air_m\n';
     const rows = data
-      .map((row) => `${row.waktu_utc},${row.observasi.toFixed(3)},${row.sumber}`)
+      .map((row) => `${row.waktu_utc},${row.observasi.toFixed(3)}`)
       .join('\n');
 
     const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
@@ -57,13 +57,12 @@ export default function TabelHistori({ data }) {
               <th>No</th>
               <th>Waktu (UTC)</th>
               <th>Tinggi Muka Air (m)</th>
-              <th>Sumber Data</th>
             </tr>
           </thead>
           <tbody>
             {dataTerbaru.length === 0 ? (
               <tr>
-                <td colSpan="4" style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>
+                <td colSpan="3" style={{ textAlign: 'center', color: '#64748b', padding: 20 }}>
                   Belum ada data observasi tersimpan di database.
                 </td>
               </tr>
@@ -73,7 +72,6 @@ export default function TabelHistori({ data }) {
                   <td>{dataTerbaru.length - idx}</td>
                   <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{row.waktu_utc.replace('T', ' ').slice(0, 19)} UTC</td>
                   <td style={{ fontWeight: 'bold', color: '#0284c7' }}>{row.observasi.toFixed(3)} m</td>
-                  <td style={{ fontSize: '0.8rem', color: '#64748b' }}>{row.sumber}</td>
                 </tr>
               ))
             )}
