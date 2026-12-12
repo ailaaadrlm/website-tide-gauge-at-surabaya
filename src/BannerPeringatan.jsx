@@ -1,13 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle, ShieldAlert } from 'lucide-react';
 
-export default function BannerPeringatan({
-  tinggiAir,
-  batasSiaga,
-  batasBahaya,
-  setBatasSiaga,
-  setBatasBahaya
-}) {
+export default function BannerPeringatan({ tinggiAir, batasSiaga, batasBahaya }) {
   const isBahaya = tinggiAir !== null && tinggiAir >= batasBahaya;
   const isSiaga = tinggiAir !== null && tinggiAir >= batasSiaga && tinggiAir < batasBahaya;
 
@@ -19,7 +13,7 @@ export default function BannerPeringatan({
     <div style={{
       backgroundColor: bg,
       border: `1.5px solid ${border}`,
-      color: color,
+      color,
       borderRadius: 12,
       padding: '14px 18px',
       marginBottom: 20,
@@ -47,27 +41,9 @@ export default function BannerPeringatan({
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.8rem', fontWeight: 600 }}>
-        <label>
-          Siaga (m):{' '}
-          <input
-            type="number"
-            step="0.1"
-            value={batasSiaga}
-            onChange={(e) => setBatasSiaga(Number(e.target.value))}
-            style={{ width: 65, padding: '4px 6px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-          />
-        </label>
-        <label>
-          Bahaya (m):{' '}
-          <input
-            type="number"
-            step="0.1"
-            value={batasBahaya}
-            onChange={(e) => setBatasBahaya(Number(e.target.value))}
-            style={{ width: 65, padding: '4px 6px', borderRadius: 6, border: '1px solid #cbd5e1' }}
-          />
-        </label>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center', fontSize: '0.82rem', fontWeight: 600 }}>
+        <span>Siaga: {batasSiaga} m</span>
+        <span>Bahaya: {batasBahaya} m</span>
       </div>
     </div>
   );
