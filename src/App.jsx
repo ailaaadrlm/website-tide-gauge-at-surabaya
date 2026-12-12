@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { Waves, Activity, ArrowUpCircle, ArrowDownCircle, Radio, Clock, Database } from 'lucide-react';
+import { Waves, Activity, ArrowUpCircle, ArrowDownCircle, Radio, Clock, Database, Calendar } from 'lucide-react';
 import BannerPeringatan from './BannerPeringatan';
 import GrafikPasut from './GrafikPasut';
 import TabelHistori from './TabelHistori';
@@ -19,11 +19,12 @@ const formatUTC = (ms) => {
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 };
 const toDateUTC = (ms) => new Date(ms).toISOString().slice(0, 10);
+const formatDDMMYYYY = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const awal3HariUTC = () => {
   const d = new Date();
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - 2);
 };
-const btnTgl = { padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' };
+const inputTgl = { display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 8px', borderRadius: 4, border: '1px solid #64748b', background: '#fff', color: '#0f172a', fontSize: '0.88rem', cursor: 'pointer' };
 
 export default function App() {
   const [nowUtc, setNowUtc] = useState(() => Date.now());
@@ -32,10 +33,9 @@ export default function App() {
   const [batasSiaga, setBatasSiaga] = useState(2.5);
   const [batasBahaya, setBatasBahaya] = useState(3.2);
   const [tglGrafik, setTglGrafik] = useState(() => toDateUTC(Date.now()));
-  const [bukaKalGrafik, setBukaKalGrafik] = useState(false);
   const [tglMulai, setTglMulai] = useState(() => toDateUTC(Date.now() - 2 * HARI_MS));
   const [tglAkhir, setTglAkhir] = useState(() => toDateUTC(Date.now()));
-  const [bukaKalTabel, setBukaKalTabel] = useState(false);
+  const [kalAktif, setKalAktif] = useState(null);
 
   const minTanggal = toDateUTC(nowUtc - 2 * HARI_MS);
   const maxTanggal = toDateUTC(nowUtc);
@@ -111,26 +111,33 @@ export default function App() {
         </div>
 
         <div className="card" style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <strong style={{ fontSize: '0.9rem' }}>Tanggal Grafik 24 Jam (UTC):</strong>
-            <button type="button" style={btnTgl} onClick={() => setBukaKalGrafik((v) => !v)}>{tglGrafik} {bukaKalGrafik ? '▲' : '▼'}</button>
+            <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'grafik' ? null : 'grafik'))}>
+              <span>{formatDDMMYYYY(tglGrafik)}</span><Calendar size={15} />
+            </button>
           </div>
-          {bukaKalGrafik && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglGrafik} tglAkhir={tglGrafik} onChangeRentang={(_, akhir) => { setTglGrafik(akhir); setBukaKalGrafik(false); }} /></div>}
+          {kalAktif === 'grafik' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglGrafik} tglAkhir={tglGrafik} onChangeRentang={(_, akhir) => { setTglGrafik(akhir); setKalAktif(null); }} /></div>}
         </div>
 
         <GrafikPasut obsOnlyData={grafik24Jam} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
 
         <div className="card" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-            <strong style={{ fontSize: '0.9rem' }}>Rentang Tabel & CSV (UTC):</strong>
-            <button type="button" style={btnTgl} onClick={() => setBukaKalTabel((v) => !v)}>{tglMulai} s/d {tglAkhir} {bukaKalTabel ? '▲' : '▼'}</button>
+            <strong style={{ fontSize: '0.9rem' }}>Rentang Data UTC (3 hari kalender):</strong>
+            <span style={{ fontSize: '0.85rem' }}>Dari:{' '}
+              <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'dari' ? null : 'dari'))}>
+                <span>{formatDDMMYYYY(tglMulai)}</span><Calendar size={15} />
+              </button>
+            </span>
+            <span style={{ fontSize: '0.85rem' }}>Sampai:{' '}
+              <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'sampai' ? null : 'sampai'))}>
+                <span>{formatDDMMYYYY(tglAkhir)}</span><Calendar size={15} />
+              </button>
+            </span>
           </div>
-          {bukaKalTabel && (
-            <div style={{ marginTop: 12 }}>
-              <KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglMulai} tglAkhir={tglAkhir} onChangeRentang={(a, b) => { setTglMulai(a); setTglAkhir(b); }} />
-              <div style={{ marginTop: 6, fontSize: '0.8rem', color: '#64748b' }}>Klik 1 tanggal untuk sehari, atau klik tanggal awal lalu tanggal akhir.</div>
-            </div>
-          )}
+          {kalAktif === 'dari' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglMulai} tglAkhir={tglMulai} onChangeRentang={(_, d) => { setTglMulai(d); if (d > tglAkhir) setTglAkhir(d); setKalAktif(null); }} /></div>}
+          {kalAktif === 'sampai' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglAkhir} tglAkhir={tglAkhir} onChangeRentang={(_, d) => { setTglAkhir(d); if (d < tglMulai) setTglMulai(d); setKalAktif(null); }} /></div>}
         </div>
 
         <TabelHistori data={filteredObs} />
