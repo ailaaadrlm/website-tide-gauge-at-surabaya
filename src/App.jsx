@@ -4,6 +4,7 @@ import { Waves, Activity, ArrowUpCircle, ArrowDownCircle, Radio, Clock, Database
 import BannerPeringatan from './BannerPeringatan';
 import GrafikPasut from './GrafikPasut';
 import TabelHistori from './TabelHistori';
+import KalenderRentang from './KalenderRentang';
 import './App.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -108,7 +109,6 @@ export default function App() {
     return () => supabase.removeChannel(channel);
   }, []);
 
-  // Grafik tetap 24 jam penuh hari ini (00:00 - 23:50 UTC)
   const grafik24Jam = useMemo(() => {
     const startMs = Date.parse(`${maxTanggal}T00:00:00.000Z`);
     const slotMap = new Map();
@@ -130,7 +130,6 @@ export default function App() {
     return hasil;
   }, [obsData, maxTanggal]);
 
-  // Rentang Dari/Sampai khusus untuk Tabel Histori + Download CSV
   const filteredObs = useMemo(() => {
     const startMs = Date.parse(`${tglMulai}T00:00:00.000Z`);
     const endMs = Date.parse(`${tglAkhir}T23:59:59.999Z`);
@@ -151,6 +150,10 @@ export default function App() {
 
   const maxObs = dataHariIni.length > 0 ? Math.max(...dataHariIni.map((d) => d.observasi)) : null;
   const minObs = dataHariIni.length > 0 ? Math.min(...dataHariIni.map((d) => d.observasi)) : null;
+
+  const tanggalAdaData = useMemo(() => {
+    return new Set(obsData.map((d) => toInputDateUTC(d.timestamp)));
+  }, [obsData]);
 
   return (
     <div>
@@ -201,28 +204,25 @@ export default function App() {
 
         <GrafikPasut obsOnlyData={grafik24Jam} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
 
-        <div className="card" style={{ marginBottom: 12, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-          <strong style={{ fontSize: '0.9rem' }}>Rentang Tabel & CSV (UTC, maks. 3 hari):</strong>
-          <label style={{ fontSize: '0.85rem' }}>
-            Dari:{' '}
-            <input
-              type="date"
-              value={tglMulai}
-              min={minTanggal}
-              max={tglAkhir}
-              onChange={(e) => setTglMulai(e.target.value)}
-            />
-          </label>
-          <label style={{ fontSize: '0.85rem' }}>
-            Sampai:{' '}
-            <input
-              type="date"
-              value={tglAkhir}
-              min={tglMulai}
-              max={maxTanggal}
-              onChange={(e) => setTglAkhir(e.target.value)}
-            />
-          </label>
+        <div className="card" style={{ marginBottom: 12, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+          <KalenderRentang
+            minTanggal={minTanggal}
+            maxTanggal={maxTanggal}
+            tanggalAdaData={tanggalAdaData}
+            tglMulai={tglMulai}
+            tglAkhir={tglAkhir}
+            onChangeRentang={(a, b) => {
+              setTglMulai(a);
+              setTglAkhir(b);
+            }}
+          />
+          <div style={{ fontSize: '0.88rem', lineHeight: 1.7 }}>
+            <strong>Rentang Tabel & CSV (UTC)</strong>
+            <div>Terpilih: <b>{tglMulai}</b> s/d <b>{tglAkhir}</b></div>
+            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+              Klik 1 tanggal untuk sehari, atau klik tanggal awal lalu tanggal akhir.
+            </div>
+          </div>
         </div>
 
         <TabelHistori data={filteredObs} />
