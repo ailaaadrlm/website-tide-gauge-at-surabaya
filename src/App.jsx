@@ -53,7 +53,7 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) { setDbStatus('Kunci .env belum terbaca'); return; }
-    const mapRow = (r) => ({ timestamp: new Date(r.waktu_utc).getTime(), waktu_utc: r.waktu_utc, observasi: Number(r.tinggi_air), sumber: r.sumber || 'kalimas_sim800l' });
+    const mapRow = (r) => ({ timestamp: new Date(r.waktu_utc).getTime(), waktu_utc: r.waktu_utc, observasi: Number(r.tinggi_air) });
     supabase.from('data_pasut').select('*').gte('waktu_utc', new Date(awal3HariUTC()).toISOString()).order('waktu_utc', { ascending: true }).limit(600).then(({ data, error }) => {
       if (error) setDbStatus(`Error DB: ${error.message}`);
       else { setDbStatus('Supabase Realtime Aktif'); setObsData(data.map(mapRow)); }
@@ -84,7 +84,8 @@ export default function App() {
 
   const latestObs = obsData.at(-1) ?? null;
   const prevObs = obsData.length > 1 ? obsData.at(-2) : null;
-  const trend = latestObs && prevObs ? (latestObs.observasi > prevObs.observasi ? 'Pasang (Naik) ▲' : 'Surut (Turun) ▼') : 'Menunggu Data';
+  const selisih = latestObs && prevObs ? latestObs.observasi - prevObs.observasi : null;
+  const trend = selisih === null ? 'Menunggu Data' : Math.abs(selisih) < 0.01 ? 'Stabil —' : selisih > 0 ? 'Naik ▲' : 'Turun ▼';
   const maxObs = dataTglGrafik.length ? Math.max(...dataTglGrafik.map((d) => d.observasi)) : null;
   const minObs = dataTglGrafik.length ? Math.min(...dataTglGrafik.map((d) => d.observasi)) : null;
 
@@ -92,8 +93,8 @@ export default function App() {
     <div>
       <header className="top-bar"><div className="top-bar-inner">
         <div className="header-title">
-          <h1><Waves size={26} /> Stasiun Pasang Surut Surabaya — Muara Sungai Kalimas</h1>
-          <p>Syahbandar Tanjung Perak • Sistem Pemantauan Tinggi Muka Air Real-Time (UTC)</p>
+          <h1><Waves size={26} /> Stasiun Pasang Surut Tanjung Perak</h1>
+          <p>Sistem Pemantauan Tinggi Muka Air Real-Time (UTC)</p>
         </div>
         <div className="badge-group">
           <span className="badge"><Database size={13} style={{ marginRight: 5, verticalAlign: 'middle' }} />{dbStatus}</span>
@@ -117,6 +118,7 @@ export default function App() {
               <span>{formatDDMMYYYY(tglGrafik)}</span><Calendar size={15} />
             </button>
           </div>
+          <div style={{ marginTop: 6, fontSize: '0.8rem', color: '#64748b' }}>Data tiap 10 menit</div>
           {kalAktif === 'grafik' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglGrafik} tglAkhir={tglGrafik} onChangeRentang={(_, akhir) => { setTglGrafik(akhir); setKalAktif(null); }} /></div>}
         </div>
 
@@ -124,7 +126,7 @@ export default function App() {
 
         <div className="card" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-            <strong style={{ fontSize: '0.9rem' }}>Rentang Data UTC (3 hari kalender):</strong>
+            <strong style={{ fontSize: '0.9rem' }}>Lihat/download data:</strong>
             <span style={{ fontSize: '0.85rem' }}>Dari:{' '}
               <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'dari' ? null : 'dari'))}>
                 <span>{formatDDMMYYYY(tglMulai)}</span><Calendar size={15} />
