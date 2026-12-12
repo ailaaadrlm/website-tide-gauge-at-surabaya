@@ -23,27 +23,22 @@ export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBah
     () => ({
       responsive: true,
       maintainAspectRatio: false,
-      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      interaction: { mode: 'index', axis: 'x', intersect: false },
       plugins: {
         tooltip: {
           position: 'nearest',
+          itemSort: (a, b) => a.datasetIndex - b.datasetIndex,
           titleFont: { size: 15, weight: 'bold' },
           bodyFont: { size: 14 },
           padding: 12,
           boxPadding: 6,
           callbacks: {
             title: (items) => {
-              const first = items.at(0);
-              if (!first) return '';
-              if (first.raw?.labelWaktu) return `Waktu: ${first.raw.labelWaktu} UTC`;
-              const d = new Date(startMs + first.parsed.x * JAM_MS);
+              const obs = items.find((i) => i.datasetIndex === 0) ?? items.at(0);
+              if (!obs) return '';
+              if (obs.raw?.labelWaktu) return `Waktu: ${obs.raw.labelWaktu} UTC`;
+              const d = new Date(startMs + obs.parsed.x * JAM_MS);
               return `Waktu: ${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
-            },
-            afterBody: () => {
-              const baris = [];
-              if (batasSiaga) baris.push(`Batas Siaga: ${batasSiaga} m`);
-              if (batasBahaya) baris.push(`Batas Bahaya: ${batasBahaya} m`);
-              return baris;
             }
           }
         },
@@ -88,36 +83,40 @@ export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBah
         }
       }
     }),
-    [startMs, batasSiaga, batasBahaya]
+    [startMs]
   );
+
+  const titikBatas = (y) => {
+    const arr = obsOnlyData.map((d) => ({ x: d.x, y }));
+    if (arr.length === 0 || arr.at(0).x > 0) arr.unshift({ x: 0, y });
+    if (arr.at(-1).x < 24) arr.push({ x: 24, y });
+    return arr;
+  };
 
   const dataObs = {
     datasets: [
       {
-        label: 'Tinggi Muka Air Real-Time JSN-SR04T (m)',
+        label: 'Tinggi Muka Air Real-Time (m)',
         data: obsOnlyData.map((d) => ({
           x: d.x,
           y: d.observasi,
           labelWaktu: d.labelWaktu
         })),
         borderColor: '#0284c7',
-        backgroundColor: 'rgba(2, 132, 199, 0.15)',
-        fill: true,
+        backgroundColor: '#0284c7',
+        fill: { target: 'origin', above: 'rgba(2, 132, 199, 0.15)', below: 'rgba(2, 132, 199, 0.15)' },
         borderWidth: 2.5,
         pointRadius: 0,
         pointHoverRadius: 4,
-        pointBackgroundColor: '#0284c7',
         tension: 0
       },
       ...(batasSiaga
         ? [
             {
               label: `Batas Siaga (${batasSiaga} m)`,
-              data: [
-                { x: 0, y: batasSiaga },
-                { x: 24, y: batasSiaga }
-              ],
+              data: titikBatas(batasSiaga),
               borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
               borderDash: garisPutus,
               borderWidth: 1.5,
               pointRadius: 0
@@ -128,11 +127,9 @@ export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBah
         ? [
             {
               label: `Batas Bahaya (${batasBahaya} m)`,
-              data: [
-                { x: 0, y: batasBahaya },
-                { x: 24, y: batasBahaya }
-              ],
+              data: titikBatas(batasBahaya),
               borderColor: '#ef4444',
+              backgroundColor: '#ef4444',
               borderDash: garisPutus,
               borderWidth: 1.5,
               pointRadius: 0
