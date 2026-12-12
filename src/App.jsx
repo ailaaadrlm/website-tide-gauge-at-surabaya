@@ -11,6 +11,7 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 const HARI_MS = 24 * 60 * 60 * 1000;
+const SEPULUH_MENIT_MS = 10 * 60 * 1000;
 
 function formatUTC(ms) {
   const d = new Date(ms);
@@ -107,43 +108,49 @@ export default function App() {
     return () => supabase.removeChannel(channel);
   }, []);
 
-  const daftarTigaHari = useMemo(() => {
-    return [2, 1, 0].map((mundur) => {
-      const tgl = toInputDateUTC(nowUtc - mundur * HARI_MS);
-      const jumlah = obsData.filter((d) => toInputDateUTC(d.timestamp) === tgl).length;
-      return { tgl, jumlah };
-    });
-  }, [obsData, nowUtc]);
+  // Grafik tetap 24 jam penuh hari ini (00:00 - 23:50 UTC)
+  const grafik24Jam = useMemo(() => {
+    const startMs = Date.parse(`${maxTanggal}T00:00:00.000Z`);
+    const slotMap = new Map();
 
+    for (const d of obsData) {
+      const slot = Math.round(d.timestamp / SEPULUH_MENIT_MS) * SEPULUH_MENIT_MS;
+      if (slot >= startMs && slot < startMs + HARI_MS) {
+        slotMap.set(slot, d.observasi);
+      }
+    }
+
+    const hasil = [];
+    for (let t = startMs; t <= startMs + HARI_MS; t += SEPULUH_MENIT_MS) {
+      hasil.push({
+        labelWaktu: formatUTC(t),
+        observasi: slotMap.has(t) ? slotMap.get(t) : null
+      });
+    }
+    return hasil;
+  }, [obsData, maxTanggal]);
+
+  // Rentang Dari/Sampai khusus untuk Tabel Histori + Download CSV
   const filteredObs = useMemo(() => {
     const startMs = Date.parse(`${tglMulai}T00:00:00.000Z`);
     const endMs = Date.parse(`${tglAkhir}T23:59:59.999Z`);
     return obsData.filter((d) => d.timestamp >= startMs && d.timestamp <= endMs);
   }, [obsData, tglMulai, tglAkhir]);
 
-  const obsOnlyData = useMemo(() => {
-    const stepMs = 10 * 60 * 1000;
-    const uniqueMap = new Map();
-    for (const d of filteredObs) {
-      const slot = Math.round(d.timestamp / stepMs) * stepMs;
-      uniqueMap.set(slot, d.observasi);
-    }
-    return Array.from(uniqueMap.entries())
-      .sort((a, b) => a.at(0) - b.at(0))
-      .map(([ts, val]) => ({
-        labelWaktu: formatUTC(ts),
-        observasi: val
-      }));
-  }, [filteredObs]);
+  const dataHariIni = useMemo(() => {
+    const startMs = Date.parse(`${maxTanggal}T00:00:00.000Z`);
+    const endMs = Date.parse(`${maxTanggal}T23:59:59.999Z`);
+    return obsData.filter((d) => d.timestamp >= startMs && d.timestamp <= endMs);
+  }, [obsData, maxTanggal]);
 
-  const latestObs = filteredObs.length > 0 ? filteredObs.at(-1) : null;
-  const prevObs = filteredObs.length > 1 ? filteredObs.at(-2) : null;
+  const latestObs = obsData.length > 0 ? obsData.at(-1) : null;
+  const prevObs = obsData.length > 1 ? obsData.at(-2) : null;
   const trend = latestObs && prevObs
     ? latestObs.observasi > prevObs.observasi ? 'Pasang (Naik) ▲' : 'Surut (Turun) ▼'
     : 'Menunggu Data';
 
-  const maxObs = filteredObs.length > 0 ? Math.max(...filteredObs.map((d) => d.observasi)) : null;
-  const minObs = filteredObs.length > 0 ? Math.min(...filteredObs.map((d) => d.observasi)) : null;
+  const maxObs = dataHariIni.length > 0 ? Math.max(...dataHariIni.map((d) => d.observasi)) : null;
+  const minObs = dataHariIni.length > 0 ? Math.min(...dataHariIni.map((d) => d.observasi)) : null;
 
   return (
     <div>
@@ -169,8 +176,33 @@ export default function App() {
           setBatasBahaya={setBatasBahaya}
         />
 
-        <div className="card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-          <strong style={{ fontSize: '0.9rem' }}>Rentang Data UTC (3 hari kalender):</strong>
+        <div className="grid-cards">
+          <div className="card">
+            <div className="card-label"><Activity size={15} color="#0284c7" /> Tinggi Muka Air Terkini</div>
+            <div className="card-value">{latestObs ? `${latestObs.observasi.toFixed(3)} m` : '--'}</div>
+            <div className="card-sub">{latestObs ? `Update: ${formatUTC(latestObs.timestamp)} UTC` : 'Menunggu kiriman alat'}</div>
+          </div>
+          <div className="card">
+            <div className="card-label"><Radio size={15} color="#059669" /> Status Pergerakan Air</div>
+            <div className="card-value" style={{ fontSize: '1.4rem', marginTop: 4 }}>{trend}</div>
+            <div className="card-sub">Interval Sensor JSN-SR04T: 10 Menit</div>
+          </div>
+          <div className="card">
+            <div className="card-label"><ArrowUpCircle size={15} color="#d97706" /> Pasang Tertinggi (24 Jam)</div>
+            <div className="card-value">{maxObs !== null ? `${maxObs.toFixed(3)} m` : '--'}</div>
+            <div className="card-sub">{maxTanggal} UTC</div>
+          </div>
+          <div className="card">
+            <div className="card-label"><ArrowDownCircle size={15} color="#7c3aed" /> Surut Terendah (24 Jam)</div>
+            <div className="card-value">{minObs !== null ? `${minObs.toFixed(3)} m` : '--'}</div>
+            <div className="card-sub">{maxTanggal} UTC</div>
+          </div>
+        </div>
+
+        <GrafikPasut obsOnlyData={grafik24Jam} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
+
+        <div className="card" style={{ marginBottom: 12, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <strong style={{ fontSize: '0.9rem' }}>Rentang Tabel & CSV (UTC, maks. 3 hari):</strong>
           <label style={{ fontSize: '0.85rem' }}>
             Dari:{' '}
             <input
@@ -191,55 +223,8 @@ export default function App() {
               onChange={(e) => setTglAkhir(e.target.value)}
             />
           </label>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {daftarTigaHari.map(({ tgl, jumlah }) => (
-              <button
-                key={tgl}
-                type="button"
-                onClick={() => {
-                  setTglMulai(tgl);
-                  setTglAkhir(tgl);
-                }}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  border: '1px solid #cbd5e1',
-                  background: jumlah > 0 ? '#ecfdf5' : '#f8fafc',
-                  color: jumlah > 0 ? '#065f46' : '#64748b',
-                  fontSize: '0.8rem',
-                  cursor: 'pointer'
-                }}
-              >
-                {jumlah > 0 ? '●' : '○'} {tgl} ({jumlah})
-              </button>
-            ))}
-          </div>
         </div>
 
-        <div className="grid-cards">
-          <div className="card">
-            <div className="card-label"><Activity size={15} color="#0284c7" /> Tinggi Muka Air Terkini</div>
-            <div className="card-value">{latestObs ? `${latestObs.observasi.toFixed(3)} m` : '--'}</div>
-            <div className="card-sub">{latestObs ? `Update: ${formatUTC(latestObs.timestamp)} UTC` : 'Menunggu kiriman alat'}</div>
-          </div>
-          <div className="card">
-            <div className="card-label"><Radio size={15} color="#059669" /> Status Pergerakan Air</div>
-            <div className="card-value" style={{ fontSize: '1.4rem', marginTop: 4 }}>{trend}</div>
-            <div className="card-sub">Interval Sensor JSN-SR04T: 10 Menit</div>
-          </div>
-          <div className="card">
-            <div className="card-label"><ArrowUpCircle size={15} color="#d97706" /> Pasang Tertinggi (Rentang)</div>
-            <div className="card-value">{maxObs !== null ? `${maxObs.toFixed(3)} m` : '--'}</div>
-            <div className="card-sub">Nilai maksimum rentang dipilih</div>
-          </div>
-          <div className="card">
-            <div className="card-label"><ArrowDownCircle size={15} color="#7c3aed" /> Surut Terendah (Rentang)</div>
-            <div className="card-value">{minObs !== null ? `${minObs.toFixed(3)} m` : '--'}</div>
-            <div className="card-sub">Nilai minimum rentang dipilih</div>
-          </div>
-        </div>
-
-        <GrafikPasut obsOnlyData={obsOnlyData} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
         <TabelHistori data={filteredObs} />
       </main>
     </div>
