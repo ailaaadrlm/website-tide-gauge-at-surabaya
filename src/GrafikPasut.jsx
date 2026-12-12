@@ -17,6 +17,7 @@ const baseZoomOptions = {
   interaction: { mode: 'index', intersect: false },
   plugins: {
     tooltip: {
+      position: 'nearest',
       titleFont: { size: 15, weight: 'bold' },
       bodyFont: { size: 14 },
       padding: 12,
