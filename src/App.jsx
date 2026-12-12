@@ -12,14 +12,14 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 const HARI_MS = 24 * 60 * 60 * 1000;
-const SEPULUH_MENIT_MS = 10 * 60 * 1000;
+const JAM_MS = 60 * 60 * 1000;
+const pad = (n) => String(n).padStart(2, '0');
 const formatUTC = (ms) => {
   const d = new Date(ms);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+  return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 };
 const toDateUTC = (ms) => new Date(ms).toISOString().slice(0, 10);
-const formatDDMMYYYY = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const fmtTgl = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const awal3HariUTC = () => {
   const d = new Date();
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - 2);
@@ -64,21 +64,9 @@ export default function App() {
     return () => supabase.removeChannel(ch);
   }, []);
 
-  const grafik24Jam = useMemo(() => {
-    const startMs = Date.parse(`${tglGrafik}T00:00:00.000Z`);
-    const endMs = startMs + HARI_MS;
-
-    return obsData
-      .filter((d) => d.timestamp >= startMs && d.timestamp < endMs)
-      .sort((a, b) => a.timestamp - b.timestamp)
-      .map((d) => ({
-        x: (d.timestamp - startMs) / (60 * 60 * 1000),
-        labelWaktu: formatUTC(d.timestamp),
-        observasi: d.observasi
-      }));
-  }, [obsData, tglGrafik]);
-
-  const dataTglGrafik = useMemo(() => obsData.filter((d) => d.timestamp >= Date.parse(`${tglGrafik}T00:00:00.000Z`) && d.timestamp <= Date.parse(`${tglGrafik}T23:59:59.999Z`)), [obsData, tglGrafik]);
+  const startGrafikMs = Date.parse(`${tglGrafik}T00:00:00.000Z`);
+  const data24Jam = useMemo(() => obsData.filter((d) => d.timestamp >= startGrafikMs && d.timestamp < startGrafikMs + HARI_MS).sort((a, b) => a.timestamp - b.timestamp), [obsData, startGrafikMs]);
+  const grafik24Jam = useMemo(() => data24Jam.map((d) => ({ x: (d.timestamp - startGrafikMs) / JAM_MS, labelWaktu: formatUTC(d.timestamp), observasi: d.observasi })), [data24Jam, startGrafikMs]);
   const filteredObs = useMemo(() => obsData.filter((d) => d.timestamp >= Date.parse(`${tglMulai}T00:00:00.000Z`) && d.timestamp <= Date.parse(`${tglAkhir}T23:59:59.999Z`)), [obsData, tglMulai, tglAkhir]);
   const tanggalAdaData = useMemo(() => new Set(obsData.map((d) => toDateUTC(d.timestamp))), [obsData]);
 
@@ -86,8 +74,8 @@ export default function App() {
   const prevObs = obsData.length > 1 ? obsData.at(-2) : null;
   const selisih = latestObs && prevObs ? latestObs.observasi - prevObs.observasi : null;
   const trend = selisih === null ? 'Menunggu Data' : Math.abs(selisih) < 0.01 ? 'Stabil —' : selisih > 0 ? 'Naik ▲' : 'Turun ▼';
-  const maxObs = dataTglGrafik.length ? Math.max(...dataTglGrafik.map((d) => d.observasi)) : null;
-  const minObs = dataTglGrafik.length ? Math.min(...dataTglGrafik.map((d) => d.observasi)) : null;
+  const maxObs = data24Jam.length ? Math.max(...data24Jam.map((d) => d.observasi)) : null;
+  const minObs = data24Jam.length ? Math.min(...data24Jam.map((d) => d.observasi)) : null;
 
   return (
     <div>
@@ -107,36 +95,25 @@ export default function App() {
         <div className="grid-cards">
           <div className="card"><div className="card-label"><Activity size={15} color="#0284c7" /> Tinggi Muka Air Terkini</div><div className="card-value">{latestObs ? `${latestObs.observasi.toFixed(3)} m` : '--'}</div><div className="card-sub">{latestObs ? `Update: ${formatUTC(latestObs.timestamp)} UTC` : 'Menunggu kiriman alat'}</div></div>
           <div className="card"><div className="card-label"><Radio size={15} color="#059669" /> Status Pergerakan Air</div><div className="card-value" style={{ fontSize: '1.4rem', marginTop: 4 }}>{trend}</div><div className="card-sub">Interval Sensor JSN-SR04T: 10 Menit</div></div>
-          <div className="card"><div className="card-label"><ArrowUpCircle size={15} color="#d97706" /> Pasang Tertinggi (24 Jam)</div><div className="card-value">{maxObs !== null ? `${maxObs.toFixed(3)} m` : '--'}</div><div className="card-sub">{tglGrafik} UTC</div></div>
-          <div className="card"><div className="card-label"><ArrowDownCircle size={15} color="#7c3aed" /> Surut Terendah (24 Jam)</div><div className="card-value">{minObs !== null ? `${minObs.toFixed(3)} m` : '--'}</div><div className="card-sub">{tglGrafik} UTC</div></div>
+          <div className="card"><div className="card-label"><ArrowUpCircle size={15} color="#d97706" /> Pasang Tertinggi (24 Jam)</div><div className="card-value">{maxObs !== null ? `${maxObs.toFixed(3)} m` : '--'}</div><div className="card-sub">{fmtTgl(tglGrafik)} UTC</div></div>
+          <div className="card"><div className="card-label"><ArrowDownCircle size={15} color="#7c3aed" /> Surut Terendah (24 Jam)</div><div className="card-value">{minObs !== null ? `${minObs.toFixed(3)} m` : '--'}</div><div className="card-sub">{fmtTgl(tglGrafik)} UTC</div></div>
         </div>
 
         <div className="card" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <strong style={{ fontSize: '0.9rem' }}>Tanggal Grafik 24 Jam (UTC):</strong>
-            <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'grafik' ? null : 'grafik'))}>
-              <span>{formatDDMMYYYY(tglGrafik)}</span><Calendar size={15} />
-            </button>
+            <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'grafik' ? null : 'grafik'))}><span>{fmtTgl(tglGrafik)}</span><Calendar size={15} /></button>
           </div>
-          <div style={{ marginTop: 6, fontSize: '0.8rem', color: '#64748b' }}>Data tiap 10 menit</div>
-          {kalAktif === 'grafik' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglGrafik} tglAkhir={tglGrafik} onChangeRentang={(_, akhir) => { setTglGrafik(akhir); setKalAktif(null); }} /></div>}
+          {kalAktif === 'grafik' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglGrafik} tglAkhir={tglGrafik} onChangeRentang={(_, d) => { setTglGrafik(d); setKalAktif(null); }} /></div>}
         </div>
 
-        <GrafikPasut obsOnlyData={grafik24Jam} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
+        <GrafikPasut obsOnlyData={grafik24Jam} startMs={startGrafikMs} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
 
         <div className="card" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
             <strong style={{ fontSize: '0.9rem' }}>Lihat/download data:</strong>
-            <span style={{ fontSize: '0.85rem' }}>Dari:{' '}
-              <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'dari' ? null : 'dari'))}>
-                <span>{formatDDMMYYYY(tglMulai)}</span><Calendar size={15} />
-              </button>
-            </span>
-            <span style={{ fontSize: '0.85rem' }}>Sampai:{' '}
-              <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'sampai' ? null : 'sampai'))}>
-                <span>{formatDDMMYYYY(tglAkhir)}</span><Calendar size={15} />
-              </button>
-            </span>
+            <span style={{ fontSize: '0.85rem' }}>Dari: <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'dari' ? null : 'dari'))}><span>{fmtTgl(tglMulai)}</span><Calendar size={15} /></button></span>
+            <span style={{ fontSize: '0.85rem' }}>Sampai: <button type="button" style={inputTgl} onClick={() => setKalAktif((v) => (v === 'sampai' ? null : 'sampai'))}><span>{fmtTgl(tglAkhir)}</span><Calendar size={15} /></button></span>
           </div>
           {kalAktif === 'dari' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglMulai} tglAkhir={tglMulai} onChangeRentang={(_, d) => { setTglMulai(d); if (d > tglAkhir) setTglAkhir(d); setKalAktif(null); }} /></div>}
           {kalAktif === 'sampai' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglAkhir} tglAkhir={tglAkhir} onChangeRentang={(_, d) => { setTglAkhir(d); if (d < tglMulai) setTglMulai(d); setKalAktif(null); }} /></div>}
