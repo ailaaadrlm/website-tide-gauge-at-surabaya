@@ -16,7 +16,7 @@ const baseZoomOptions = {
   maintainAspectRatio: false,
   interaction: { mode: 'index', intersect: false },
   plugins: {
-        tooltip: {
+    tooltip: {
       titleFont: { size: 15, weight: 'bold' },
       bodyFont: { size: 14 },
       padding: 12,
@@ -49,7 +49,11 @@ const baseZoomOptions = {
       grid: { color: '#f1f5f9' }
     },
     y: {
-      ticks: { callback: (v) => `${v} m`, font: { size: 11 } },
+      ticks: {
+        stepSize: 0.5,
+        callback: (v) => `${Number(v).toFixed(1).replace(/\.0$/, '')} m`,
+        font: { size: 11 }
+      },
       grid: { color: '#e2e8f0' }
     }
   }
@@ -63,7 +67,7 @@ export default function GrafikPasut({ obsOnlyData, batasSiaga, batasBahaya }) {
   const dataObs = {
     labels,
     datasets: [
-            {
+      {
         label: 'Tinggi Muka Air Real-Time JSN-SR04T (m)',
         data: obsOnlyData.map((d) => d.observasi),
         borderColor: '#0284c7',
@@ -97,19 +101,16 @@ export default function GrafikPasut({ obsOnlyData, batasSiaga, batasBahaya }) {
   return (
     <div className="chart-box">
       <div className="chart-header">
-        <h2>Grafik Pemantauan Tinggi Muka Air Real-Time — Muara Sungai Kalimas (UTC)</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Pinch / Scroll untuk Zoom • Geser untuk Pan</span>
-          <button
-            onClick={() => chartRef.current?.resetZoom()}
-            style={{
-              background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#334155',
-              padding: '4px 10px', borderRadius: 6, fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600
-            }}
-          >
-            Reset Zoom
-          </button>
-        </div>
+        <h2>Tinggi Muka Air Real-Time (UTC)</h2>
+        <button
+          onClick={() => chartRef.current?.resetZoom()}
+          style={{
+            background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#334155',
+            padding: '4px 10px', borderRadius: 6, fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600
+          }}
+        >
+          Reset Zoom
+        </button>
       </div>
       <div style={{ width: '100%', height: 360 }}>
         <Line ref={chartRef} data={dataObs} options={baseZoomOptions} />
