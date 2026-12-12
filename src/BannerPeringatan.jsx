@@ -42,7 +42,7 @@ export default function BannerPeringatan({
               : `STATUS AMAN: Tinggi Muka Air Normal (${tinggiAir.toFixed(3)} m)`}
           </strong>
           <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>
-            Pemantauan Dini Potensi Banjir Rob & Luapan Sungai Kalimas (Tanjung Perak)
+            Pemantauan Dini Potensi Banjir Rob
           </span>
         </div>
       </div>
