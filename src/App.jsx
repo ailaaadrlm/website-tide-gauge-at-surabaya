@@ -11,6 +11,8 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
+const BATAS_SIAGA = 3.0;
+const BATAS_BAHAYA = 3.5;
 const HARI_MS = 24 * 60 * 60 * 1000;
 const JAM_MS = 60 * 60 * 1000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -30,8 +32,6 @@ export default function App() {
   const [nowUtc, setNowUtc] = useState(() => Date.now());
   const [obsData, setObsData] = useState([]);
   const [dbStatus, setDbStatus] = useState('Menghubungkan Supabase...');
-  const [batasSiaga, setBatasSiaga] = useState(2.5);
-  const [batasBahaya, setBatasBahaya] = useState(3.2);
   const [tglGrafik, setTglGrafik] = useState(() => toDateUTC(Date.now()));
   const [tglMulai, setTglMulai] = useState(() => toDateUTC(Date.now() - 2 * HARI_MS));
   const [tglAkhir, setTglAkhir] = useState(() => toDateUTC(Date.now()));
@@ -91,10 +91,10 @@ export default function App() {
       </div></header>
 
       <main className="container">
-        <BannerPeringatan tinggiAir={latestObs ? latestObs.observasi : null} batasSiaga={batasSiaga} batasBahaya={batasBahaya} setBatasSiaga={setBatasSiaga} setBatasBahaya={setBatasBahaya} />
+        <BannerPeringatan tinggiAir={latestObs ? latestObs.observasi : null} batasSiaga={BATAS_SIAGA} batasBahaya={BATAS_BAHAYA} />
         <div className="grid-cards">
           <div className="card"><div className="card-label"><Activity size={15} color="#0284c7" /> Tinggi Muka Air Terkini</div><div className="card-value">{latestObs ? `${latestObs.observasi.toFixed(3)} m` : '--'}</div><div className="card-sub">{latestObs ? `Update: ${formatUTC(latestObs.timestamp)} UTC` : 'Menunggu kiriman alat'}</div></div>
-          <div className="card"><div className="card-label"><Radio size={15} color="#059669" /> Status Pergerakan Air</div><div className="card-value" style={{ fontSize: '1.4rem', marginTop: 4 }}>{trend}</div><div className="card-sub">Interval Sensor JSN-SR04T: 10 Menit</div></div>
+          <div className="card"><div className="card-label"><Radio size={15} color="#059669" /> Status Pergerakan Air</div><div className="card-value" style={{ fontSize: '1.4rem', marginTop: 4 }}>{trend}</div><div className="card-sub">Interval Sensor: 10 Menit</div></div>
           <div className="card"><div className="card-label"><ArrowUpCircle size={15} color="#d97706" /> Pasang Tertinggi (24 Jam)</div><div className="card-value">{maxObs !== null ? `${maxObs.toFixed(3)} m` : '--'}</div><div className="card-sub">{fmtTgl(tglGrafik)} UTC</div></div>
           <div className="card"><div className="card-label"><ArrowDownCircle size={15} color="#7c3aed" /> Surut Terendah (24 Jam)</div><div className="card-value">{minObs !== null ? `${minObs.toFixed(3)} m` : '--'}</div><div className="card-sub">{fmtTgl(tglGrafik)} UTC</div></div>
         </div>
@@ -107,7 +107,7 @@ export default function App() {
           {kalAktif === 'grafik' && <div style={{ marginTop: 12 }}><KalenderRentang minTanggal={minTanggal} maxTanggal={maxTanggal} tanggalAdaData={tanggalAdaData} tglMulai={tglGrafik} tglAkhir={tglGrafik} onChangeRentang={(_, d) => { setTglGrafik(d); setKalAktif(null); }} /></div>}
         </div>
 
-        <GrafikPasut obsOnlyData={grafik24Jam} startMs={startGrafikMs} batasSiaga={batasSiaga} batasBahaya={batasBahaya} />
+        <GrafikPasut obsOnlyData={grafik24Jam} startMs={startGrafikMs} batasSiaga={BATAS_SIAGA} batasBahaya={BATAS_BAHAYA} />
 
         <div className="card" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
