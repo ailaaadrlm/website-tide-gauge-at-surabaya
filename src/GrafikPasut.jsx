@@ -17,7 +17,6 @@ const pad = (n) => String(n).padStart(2, '0');
 
 export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBahaya }) {
   const chartRef = useRef(null);
-  const garisPutus = new Array(6, 4);
 
   const options = useMemo(
     () => ({
@@ -117,7 +116,6 @@ export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBah
               data: titikBatas(batasSiaga),
               borderColor: '#f59e0b',
               backgroundColor: '#f59e0b',
-              borderDash: garisPutus,
               borderWidth: 1.5,
               pointRadius: 0
             }
@@ -130,7 +128,6 @@ export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBah
               data: titikBatas(batasBahaya),
               borderColor: '#ef4444',
               backgroundColor: '#ef4444',
-              borderDash: garisPutus,
               borderWidth: 1.5,
               pointRadius: 0
             }
