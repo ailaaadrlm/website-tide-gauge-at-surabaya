@@ -26,7 +26,7 @@ export default function TabelHistori({ data }) {
       <div className="chart-header">
         <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Table size={18} color="#0284c7" />
-          Histori Data Observasi Sensor ({data.length} Rekaman)
+          Histori Data Observasi Sensor
         </h2>
         <button
           onClick={unduhCSV}
