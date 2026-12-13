@@ -107,7 +107,7 @@ export default function App() {
           <p>Sistem Pemantauan Tinggi Muka Air Real-Time (UTC)</p>
         </article>
         <aside className="badge-group">
-          <span className="badge" style={{ backgroundColor: statusAlat.bg, color: statusAlat.warna, fontWeight: 700 }}>● {statusAlat.teks}</span>
+          <span className="badge" style={{ backgroundColor: statusAlat.bg, color: statusAlat.warna, fontWeight: 700 }}>{statusAlat.teks}</span>
           <span className="badge"><Database size={13} style={{ marginRight: 5, verticalAlign: 'middle' }} />{dbStatus}</span>
           <span className="badge"><Clock size={13} style={{ marginRight: 5, verticalAlign: 'middle' }} />{new Date(nowUtc).toUTCString().replace('GMT', 'UTC')}</span>
         </aside>
@@ -127,9 +127,6 @@ export default function App() {
           <p style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', margin: 0 }}>
             <strong style={{ fontSize: '0.9rem' }}>Tanggal Grafik 24 Jam (UTC):</strong>
             <button type="button" style={inputTgl} onClick={() => setBukaKalGrafik((v) => !v)}><span>{fmtTgl(tglGrafik)}</span><Calendar size={15} /></button>
-            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              {isHariIni ? '(24 jam terakhir — menyambung real-time)' : '(Tampilan 00:00 – 24:00 UTC)'}
-            </span>
           </p>
           {bukaKalGrafik && (
             <p style={{ marginTop: 12, marginBottom: 0 }}>
