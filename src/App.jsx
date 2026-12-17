@@ -12,8 +12,8 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
-const BATAS_SIAGA = 3.0;
-const BATAS_BAHAYA = 3.5;
+const BATAS_SIAGA = 2.45;
+const BATAS_BAHAYA = 2.58;
 const HARI_MS = 24 * 60 * 60 * 1000;
 const JAM_MS = 60 * 60 * 1000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -74,10 +74,27 @@ export default function App() {
     [obsData, startGrafikMs, endGrafikMs]
   );
 
-  const grafik24Jam = useMemo(
-    () => data24Jam.map((d) => ({ x: (d.timestamp - startGrafikMs) / JAM_MS, labelWaktu: formatUTC(d.timestamp), observasi: d.observasi })),
-    [data24Jam, startGrafikMs]
-  );
+  const grafik24Jam = useMemo(() => {
+    const hasil = [];
+    const batasPutusMs = 20 * 60 * 1000;
+    for (let i = 0; i < data24Jam.length; i++) {
+      const d = data24Jam[i];
+      if (i > 0 && d.timestamp - data24Jam[i - 1].timestamp > batasPutusMs) {
+        const midMs = data24Jam[i - 1].timestamp + 1000;
+        hasil.push({
+          x: (midMs - startGrafikMs) / JAM_MS,
+          labelWaktu: formatUTC(midMs),
+          observasi: null
+        });
+      }
+      hasil.push({
+        x: (d.timestamp - startGrafikMs) / JAM_MS,
+        labelWaktu: formatUTC(d.timestamp),
+        observasi: d.observasi
+      });
+    }
+    return hasil;
+  }, [data24Jam, startGrafikMs]);
 
   const filteredObs = useMemo(() => obsData.filter((d) => d.timestamp >= Date.parse(`${tglMulai}T00:00:00.000Z`) && d.timestamp <= Date.parse(`${tglAkhir}T23:59:59.999Z`)), [obsData, tglMulai, tglAkhir]);
   const tanggalAdaData = useMemo(() => new Set(obsData.map((d) => toDateUTC(d.timestamp))), [obsData]);
