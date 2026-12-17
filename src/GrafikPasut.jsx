@@ -106,7 +106,7 @@ export default function GrafikPasut({ obsOnlyData, startMs, batasSiaga, batasBah
         fill: { target: 'origin', above: 'rgba(2, 132, 199, 0.15)', below: 'rgba(2, 132, 199, 0.15)' },
         borderWidth: 2.5,
         spanGaps: false,
-        pointRadius: 2,
+        pointRadius: 0,
         pointHoverRadius: 5,
         tension: 0
       },
